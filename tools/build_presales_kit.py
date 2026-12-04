@@ -55,8 +55,8 @@ SHARE_LISTING = "ORGDATACLOUD$INTERNAL$SAP_BDC_SUPPLY_CHAIN_360"
 
 REGIONS = [
     ("North America", "PUBLIC.AWS_US_WEST_2", "https://arzht4-sfsenorthamerica-dfreriks-aws1-w2.snowflakecomputing.app"),
-    ("EMEA", "AWS_EU_CENTRAL_1", "https://ea3ite-sfseeurope-dfreriks-eu-demo.snowflakecomputing.app"),
-    ("APAC", "PUBLIC.AWS_AP_SOUTHEAST_2", "https://eahbbd-sfseapac-sap-data-product-demo.snowflakecomputing.app"),
+    ("EMEA", "AWS_EU_CENTRAL_1", "https://ic3ite-sfseeurope-dfreriks-eu-demo.snowflakecomputing.app"),
+    ("APAC", "PUBLIC.AWS_AP_SOUTHEAST_2", "https://ichbbd-sfseapac-sap-data-product-demo.snowflakecomputing.app"),
 ]
 
 PAGES = [

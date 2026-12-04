@@ -76,8 +76,8 @@ Deployed as a region-scoped organization listing
 | Region | App URL |
 |--------|---------|
 | North America | https://arzht4-sfsenorthamerica-dfreriks-aws1-w2.snowflakecomputing.app |
-| EMEA | https://ea3ite-sfseeurope-dfreriks-eu-demo.snowflakecomputing.app |
-| APAC | https://eahbbd-sfseapac-sap-data-product-demo.snowflakecomputing.app |
+| EMEA | https://ic3ite-sfseeurope-dfreriks-eu-demo.snowflakecomputing.app |
+| APAC | https://ichbbd-sfseapac-sap-data-product-demo.snowflakecomputing.app |
 
 > URLs are for the internal reference deployment; consumers get their own URL
 > on install.
