@@ -25,6 +25,7 @@ sap-bdc-supply-chain-360/
 ├── service/app/         React (Vite) client + Express server + Dockerfile
 ├── tools/               gen_ops_ext.py (seeds OPS_EXT) · presales kit + deck generators
 ├── scripts/             build_and_push · migrate_data · deploy_native_app · create_org_listing
+├── presales_kit/        Presales kit: decks, Word guides, walkthrough video (see Presales kit)
 └── docs/                ARCHITECTURE.md · INSTALL.md · DEMO_GUIDE.md · demo deck (.pptx)
 ```
 
@@ -32,7 +33,7 @@ sap-bdc-supply-chain-360/
 
 `SAP BDC Standard Data Products (L0)` → `ANALYTICS dynamic tables (L2)` →
 `APP_REF serving views` → `SAP_SUPPLY_CHAIN_360 semantic view` →
-`SAP_SC360_ANALYST_AGENT` (Snowflake Intelligence) + Native App (Ask Cortex).
+`SAP_SC360_ANALYST_AGENT` (Snowflake CoWork) + Native App (Ask Cortex).
 
 Full detail (diagram + per-table content): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -53,7 +54,7 @@ A React dashboard covering **production, inventory, logistics, work centers,
 projects, supplier quality and a live supply-chain map**. The sidebar starts with
 **Ask Cortex** (questions across the whole supply chain), then **Executive Dashboard**,
 the page the app opens on. The bundled `SAP_SUPPLY_CHAIN_360` semantic view also backs
-the `SAP_SC360_ANALYST_AGENT` Cortex Agent in Snowflake Intelligence.
+the `SAP_SC360_ANALYST_AGENT` Cortex Agent in Snowflake CoWork.
 
 Three pages run on the **OPS_EXT** demo enrichment — synthetic but keyed to the
 SAP plants, work centers, BOM and suppliers, so they join cleanly to the BDC data:
@@ -90,6 +91,24 @@ See [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md) and the slide deck
 
 ## Presales kit
 
+The kit is published in [`presales_kit/`](presales_kit/) (12 files; all data is synthetic). The builders write to
+`~/Documents/SAP/Presales_Kits/Supply_Chain_360_Presales_Kit/`; copy the result into `presales_kit/` and commit after a rebuild.
+
+| File | What it is |
+|---|---|
+| [`00_Presales_Overview.pptx`](presales_kit/00_Presales_Overview.pptx) | Overview deck for the customer conversation |
+| [`00_START_HERE.docx`](presales_kit/00_START_HERE.docx) | What is in the kit and the order to use it |
+| [`01_Demo_Guide_Deck.pptx`](presales_kit/01_Demo_Guide_Deck.pptx) | Demo guide deck |
+| [`03_SE_Quick_Start.docx`](presales_kit/03_SE_Quick_Start.docx) | Get the demo running fast |
+| [`04_Walkthrough_Narrated_5min25.mp4`](presales_kit/04_Walkthrough_Narrated_5min25.mp4) | Narrated walkthrough video |
+| [`05_Architecture_and_Install.docx`](presales_kit/05_Architecture_and_Install.docx) | Architecture and installation detail |
+| [`06_Setup_and_Access.docx`](presales_kit/06_Setup_and_Access.docx) | Accounts, the Native App listing and access |
+| [`07_Background/Combined_SC360_and_Ontology_14min.mp4`](presales_kit/07_Background/Combined_SC360_and_Ontology_14min.mp4) | Background: combined walkthrough video |
+| [`07_Background/Project_Guide.docx`](presales_kit/07_Background/Project_Guide.docx) | Background: project guide (build history and decisions) |
+| [`07_Background/SAP_Supply_Chain_360_Demo_Deck_Jun2026.pptx`](presales_kit/07_Background/SAP_Supply_Chain_360_Demo_Deck_Jun2026.pptx) | Background demo deck |
+| [`SC360_Governance_3_Slides.pptx`](presales_kit/SC360_Governance_3_Slides.pptx) | Three-slide governance summary |
+| [`build_governance_3slide.py`](presales_kit/build_governance_3slide.py) | Generator for the governance slides |
+
 A set of deliverables aimed at a Snowflake SE rather than a customer, published to
 the SAP Partnership Compass page on Seismic. Seismic has no API, so the generators
 write a local folder and the upload is manual.
@@ -99,7 +118,7 @@ python3 tools/build_presales_kit.py   # four Word documents
 python3 tools/build_presales_deck.py  # ten-slide deck, screenshots from the video
 ```
 
-Both write to `~/Documents/SAP/Supply_Chain_360_Presales_Kit/`.
+Both write to `~/Documents/SAP/Presales_Kits/Supply_Chain_360_Presales_Kit/`.
 
 | File | Contents |
 |---|---|
@@ -149,7 +168,7 @@ cached in `tools/.presales_shots/`. Two things to know:
 - The raw frames include a personal bookmarks bar and a `localhost` URL, so every
   frame is cropped. Do not add an uncropped frame.
 - The walkthrough is mostly slides and Snowsight; only a few frames show the app
-  rendered rather than loading. The Snowflake Intelligence frame is a mid-load
+  rendered rather than loading. The Snowflake CoWork frame is a mid-load
   state and is deliberately **not** used — that slide is text instead.
 
 Check the deck renders before shipping it; an overflowing text box is invisible in
@@ -159,6 +178,29 @@ the XML:
 soffice --headless --convert-to pdf 00_Presales_Overview.pptx --outdir /tmp/deckchk
 pdftoppm -png -r 70 /tmp/deckchk/00_Presales_Overview.pdf /tmp/deckchk/p
 ```
+
+## Usage attribution
+
+Every Snowflake session the Native App opens is tagged, so its use can be tracked in the account's own query history.
+The server (`service/app/server/src/services/snowflake.ts`) runs `ALTER SESSION SET QUERY_TAG` on connect with:
+
+```json
+{"wm":"sf_solutions","uc":"sap_supply_chain_360","v":"V1","dep":"native_listing","cmp":"app_server"}
+```
+
+`uc` names the app, `dep` the deployment (`native_listing` inside the Native App) and `cmp` the component. The agent `SAP_SC360_ANALYST_AGENT` and the `SAP_SUPPLY_CHAIN` database also
+carry the object tag `MFG_ADMIN.USAGE.WC_USE_CASE`, which covers work without a session tag (dynamic-table refreshes,
+agent calls from Snowflake CoWork). To see usage:
+
+```sql
+SELECT DATE_TRUNC(day, START_TIME)::DATE AS day, COUNT(*) AS queries, COUNT(DISTINCT USER_NAME) AS users
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE TRY_PARSE_JSON(QUERY_TAG):uc::STRING = 'sap_supply_chain_360'
+  AND START_TIME >= DATEADD(day, -30, CURRENT_TIMESTAMP())
+GROUP BY 1 ORDER BY 1;
+```
+
+The tag is attribution, not enforcement, and `ACCOUNT_USAGE` lags by up to about 45 minutes.
 
 ## Security notes
 
