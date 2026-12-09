@@ -4,6 +4,7 @@
 Mirrors the Supply Chain Ontology kit so the two read as a set:
 
     00_START_HERE.docx              what is in the kit and which file to open
+    02_Demo_Scripts_by_Persona.docx one script per persona in the room
     03_SE_Quick_Start.docx          positioning, demo path, objections
     05_Architecture_and_Install.docx the medallion stack and how to stand it up
     06_Setup_and_Access.docx        the three region deployments and how to get in
@@ -45,11 +46,11 @@ from docx_kit import (  # noqa: E402
     table,
 )
 
-KIT = pathlib.Path.home() / "Documents" / "SAP" / "Supply_Chain_360_Presales_Kit"
+KIT = pathlib.Path.home() / "Documents" / "SAP" / "Presales_Kits" / "Supply_Chain_360_Presales_Kit"
 DATE = "8 October 2026"
 
 REPO_URL = "https://github.com/sfc-gh-dfreriks/sap-bdc-supply-chain-360"
-VIDEO_SRC = pathlib.Path.home() / "Documents" / "SAP" / "SAP_Supply_Chain_360_Demo.mp4"
+VIDEO_SRC = pathlib.Path.home() / "Documents" / "SAP" / "Videos" / "SAP_Supply_Chain_360_Demo.mp4"
 APP_LISTING = "ORGDATACLOUD$INTERNAL$SUPPLY_CHAIN_360_ORG"
 SHARE_LISTING = "ORGDATACLOUD$INTERNAL$SAP_BDC_SUPPLY_CHAIN_360"
 
@@ -204,6 +205,12 @@ def build_start_here():
                 "10 min",
             ],
             [
+                "02_Demo_Scripts_by_Persona.docx",
+                "You know who is in the room: plant manager, production planner, inventory, "
+                "logistics, procurement and quality, cost engineer, project controller, S&OP.",
+                "per script",
+            ],
+            [
                 "01_Demo_Guide_Deck.pptx",
                 "You want the existing customer-facing deck with presenter notes.",
                 "15 slides",
@@ -277,6 +284,90 @@ def build_start_here():
     body(doc, f"Source and documentation: {REPO_URL}. Questions: Dave Freriks.")
 
     out = KIT / "00_START_HERE.docx"
+    doc.save(out)
+    return out
+
+
+# ------------------------------------------------------------- DEMO SCRIPTS
+
+# Figures queried from SAP_SUPPLY_CHAIN.ANALYTICS (the app's dynamic tables) on 2026-12-09:
+# plant averages over the data window, work-center utilisation, inventory, deliveries,
+# supplier quality, BOM cost, projects and order fulfillment.
+PERSONAS = [
+    ("Plant manager", "How is OEE trending by plant, and where is yield lost?", "Executive Dashboard",
+     [("Executive Dashboard", "Network OEE 83.5%, yield 82.6%, scrap 2.02%. Rank the plants: Dresden Fab leads "
+                              "at 86.5% OEE, Penang Assembly trails at 79.0% with 3.02% scrap."),
+      ("Production Planning", "Drill Penang: planned vs confirmed vs scrapped quantity on its orders. Yield is "
+                              "lost in confirmation, not in planning."),
+      ("Equipment Health", "Show the 48-hour failure risk and the outages behind Penang's lost hours.")],
+     "The numbers are SAP's own definitions of OEE and yield, read in place through BDC: no one re-derived them."),
+    ("Production planner", "Which work centers are over-utilized?", "Work Center & Capacity",
+     [("Work Center & Capacity", "Lithography at San Jose HQ runs at 90% of available hours, the tightest in "
+                                 "the network. Point out where used hours meet capacity."),
+      ("Production Planning", "Show the orders queued on that work center and their confirmed quantity."),
+      ("Ask Cortex", "Ask: 'Which work centers are bottlenecks?' and read the answer off the live numbers.")],
+     "Capacity is visible across every plant on one screen, without a scheduling extract."),
+    ("Inventory / materials manager", "How much stock is slow-moving or obsolete?", "Inventory & Warehouse",
+     [("Inventory & Warehouse", "$17.2M of stock at 96.6 average days of inventory; 3 items flagged obsolete "
+                                "carry $104K."),
+      ("Inventory & Warehouse", "Sort by days of inventory: Discontinued Motor at Dresden Fab sits at 500 days."),
+      ("Ask Cortex", "Ask: 'Where is working capital tied up in inventory?'")],
+     "Obsolescence is found from SAP stock and movement dates, not from a quarterly spreadsheet."),
+    ("Logistics manager", "Are we delivering on time, and where are delays?", "Logistics & Delivery",
+     [("Logistics & Delivery", "On-time delivery 89.5% overall. Singapore Port is the weak point: 33.3% on "
+                               "time, 1.7 days average delay; Austin Shipping is the best at 80%."),
+      ("Fulfillment & Constraints", "OTIF 71.7% and $4.4M late cost, with component shortage the top cause."),
+      ("Supply Chain Map", "Show the Singapore lane on the globe: supplier to plant to customer.")],
+     "Delivery reliability and its cost sit next to each other, so the fix can be prioritised by money."),
+    ("Procurement / quality engineer", "Which suppliers deliver the best and worst quality?", "Executive Dashboard",
+     [("Executive Dashboard", "Open the supplier quality panel: Festo AG has the highest defect rate, 2.64% "
+                              "(quality score 88.3); TRUMPF Lasertechnik the lowest, 1.11% (96.2)."),
+      ("Components & Digital Thread", "Trace a defective serial back to its component lot and supplier."),
+      ("Ask Cortex", "Ask which suppliers to review first, and why.")],
+     "Supplier quality, delivery and genealogy are joined, so a defect leads straight to the lot that caused it."),
+    ("Cost engineer", "Which components drive product cost?", "Bill of Materials",
+     [("Bill of Materials", "Explode the KLA eSL10 e-Beam Review: the Electron Column Assembly alone is "
+                            "$120K of component cost, the largest single driver in the BOMs."),
+      ("Bill of Materials", "Walk the levels: show quantity times cost per component."),
+      ("Inventory & Warehouse", "Check whether the expensive components are also the slow movers.")],
+     "The multi-level BOM comes straight from SAP; cost drivers are a sort, not a project."),
+    ("Project controller", "Which projects are over budget or behind?", "Project Management",
+     [("Project Management", "5 of 18 projects are over budget. EUV Mask Inspection R&D is 8.2% over "
+                             "($700K) at 45% complete."),
+      ("Project Management", "Filter by plant and status to show where the overruns concentrate."),
+      ("Ask Cortex", "Ask which projects need attention and what is driving the variance.")],
+     "Capital projects are tracked from SAP WBS and cost data in the same place as operations."),
+    ("S&OP planner", "What volume should we plan for, and how should supply be allocated?", "SC Forecasting",
+     [("SC Forecasting", "Show the forward demand and supply signals by plant."),
+      ("SC Optimization", "Explore a reroute or mitigation option and its effect on capacity."),
+      ("Ask Cortex", "Ask: 'Is demand outrunning capacity?'")],
+     "Forecast, capacity and network sit on one governed model, so the plan and the constraints agree."),
+]
+
+
+def build_demo_scripts():
+    doc = Document()
+    setup_page(doc)
+    title_block(
+        doc,
+        "SAP Supply Chain 360",
+        "Demo scripts by persona",
+        f"Eight scripts, each opening on the page that persona cares about  ·  9 December 2026",
+    )
+    body(
+        doc,
+        "Pick the script for the most senior person in the room. Each runs five to eight "
+        f"minutes. All figures are averages over the bundled data window ({DATA_WINDOW}).",
+    )
+    stale_data_callout(doc)
+    for name, question, opener, steps, close in PERSONAS:
+        h1(doc, name)
+        body(doc, f"Their question: {question}", italic=True)
+        body(doc, f"Open on: {opener}")
+        table(doc, ["#", "Page", "Do and say"], [[str(i), p, t] for i, (p, t) in enumerate(steps, 1)],
+              widths=[0.3, 1.8, 4.6])
+        callout(doc, "Close with", close)
+    out = KIT / "02_Demo_Scripts_by_Persona.docx"
     doc.save(out)
     return out
 
@@ -820,7 +911,7 @@ def main():
     global VIDEO_NAME
     VIDEO_NAME = kit_video(VIDEO_SRC)
     KIT.mkdir(parents=True, exist_ok=True)
-    for fn in (build_start_here, build_quick_start, build_architecture, build_setup):
+    for fn in (build_start_here, build_demo_scripts, build_quick_start, build_architecture, build_setup):
         print(f"wrote {fn()}")
 
 
